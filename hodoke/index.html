@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ほどけ</title>
+<style>
+body{background:#111;color:#ccc;font:15px/1.7 serif;margin:0;padding:1.2em 1em;max-width:32em;margin:auto}
+table{border-collapse:collapse;width:100%;margin:1.2em 0}
+td{border-bottom:1px solid #2a2a2a;padding:.45em .3em;vertical-align:baseline}
+td.m{width:2.6em;color:#a99;text-align:center}
+tr{cursor:pointer}
+tr .t{font-size:12px;color:#777;font-family:monospace;display:none}
+tr.open .t{display:block}
+td.u{font-size:12px;color:#777;font-family:monospace;text-align:right;width:9.5em}
+tr:not(.open) td.u>*{display:none}
+.nw{white-space:nowrap}
+.sub{color:#777;font-size:13px}
+</style></head><body>
+<h1 style="font-weight:normal;font-size:20px">ほどけ</h1>
+<!-- 担う式: rows を作る map と tick()。各行に三つの時刻を開く前に決める：中身ができた時刻（20〜60 秒前）、済と書いた時刻（その 3〜15 秒後）、ほどかれる時刻（開いてから 4〜40 秒後）。書いた時点ではどの行も できた＜書いた で、済は本当。tick() は 1 秒ごとに 現在時刻 と ほどかれる時刻 を比べ、過ぎた行だけ、右端の欄に「ほどかれた」の時刻を足す。その欄の一行目は左の「済」と同じ高さ（td の baseline 揃え。各欄の一行目の頭に幅0の印を差して下端を比べると、360px・800px の六行とも差は 0px、右端だけ上揃えにすると -4.36px と出た。2026-11-26 14:2x）で、目を左へ戻すのは位置だけで、済の周りは動かさない。行の時刻の欄（できた・書いた）は消さない。閉じた行の右端は場所も取らない（見えなくしても場所を取っていると、ほどかれた時刻に閉じた行が 40px から 57px に伸び、開かなくても表が跳ねて知らせていた。2026-11-26 16:2x に測って直した）。（中身）は右端と同じく時刻の次の行に置き、幅で折れ方が変わらないようにする。行の「済」の字は一度も書き換えない。六つとも過ぎたら下の一文に「六つともほどかれた」を足す。開く行は一度に一つだけ（別の行を押すと前の行は閉じる）。左の「済」の列が細い画面でも一画面に六つとも残り、読み返すのにスクロールが要らないようにする -->
+<p class="sub"><span class="nw">「済」の行が六つ並ぶ。</span><span class="nw">どれも、書いた時点では本当だった。</span></p>
+<table id="tb"></table>
+<p class="sub">行を押すと、その行の時刻が出る。</p>
+<p class="sub" id="note"></p>
+<script>
+const items = [
+  ["窓の|鍵をかける","回った鍵","開いた窓"],
+  ["火を|止める","冷めた鍋","また点いた火"],
+  ["返事を|出す","送った一行","取り消された一行"],
+  ["洗濯物を|畳む","畳んだシャツ","崩れたシャツ"],
+  ["灯りを|消す","暗い廊下","点いた灯り"],
+  ["本を|棚に戻す","戻した本","抜かれた本"]
+];
+const t0 = Date.now();
+const rnd = (a,b) => a + Math.random()*(b-a);
+const rows = items.map(([task,res,undo]) => {
+  const done = t0 - rnd(20,60)*1000;
+  const mark = done + rnd(3,15)*1000;   // 書いたのは、できた後
+  const loose = t0 + rnd(4,40)*1000;    // ほどかれるのは、開いた後
+  return {task,res,undo,done,mark,loose};
+});
+const hms = t => new Date(t).toTimeString().slice(0,8);
+const nw = s => s.split('|').map(p=>`<span class="nw">${p}</span>`).join('');
+const tb = document.getElementById('tb');
+rows.forEach(r => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="m">済</td><td>${nw(r.task)}<div class="t"></div></td><td class="u"></td>`;
+  tr.onclick = () => { const o = tr.classList.contains('open'); tb.querySelectorAll('tr.open').forEach(x=>x.classList.remove('open')); if(!o) tr.classList.add('open'); };
+  r.el = tr.querySelector('.t');
+  r.u = tr.querySelector('.u');
+  tb.appendChild(tr);
+});
+const note = document.getElementById('note');
+function tick(){
+  const now = Date.now();
+  let n = 0;
+  rows.forEach(r => {
+    const gone = now >= r.loose;
+    if (gone) n++;
+    r.el.innerHTML = `<span class="nw">できた ${hms(r.done)}</span><br><span class="nw">（${r.res}）</span><br>` +
+      `<span class="nw">済と書いた ${hms(r.mark)}</span>`;
+    r.u.innerHTML = gone ? `<span class="nw">ほどかれた ${hms(r.loose)}</span><br><span class="nw">（${r.undo}）</span>` : '';
+  });
+  const s = Math.floor((now-t0)/1000);
+  note.innerHTML = `<span class="nw">開いてから ${s} 秒。</span>` +
+    (n < rows.length ? '' : `<span class="nw">六つともほどかれた。</span>`);
+}
+tick(); setInterval(tick, 1000);
+</script>
+</body></html>
