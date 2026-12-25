@@ -47,18 +47,18 @@ function draw(){
   const ma = pool.find(p=>p.mix==="1〜4ずらした"), mb = pool.find(p=>p.mix==="15以上離した");
   const s = [];
   if (ma) s.push(near(ma.v,w) ? "1〜4ずらした数は外れた。" : "1〜4ずらした数が残った：はばが狭すぎる。");
-  if (mb) s.push(near(mb.v,w) ? "15以上離した数まで外れた：はばが広すぎる。" : "15以上離した数は残った。");
+  if (mb) s.push(near(mb.v,w) ? "15以上離した数まで外れた：はばが広すぎる。" : "15以上離した数は残った。" + (Math.abs(mb.v-w)>=30 ? "（30以上離した数は残っている）" : ""));
   note.textContent = s.join(" ");
 }
 // 同じボタンを押し直したら、前にまぜた同じ種類の古いほうを抜いてから入れる。残すと「一つまぜる」が二つ三つになり、下の判定は新しいほうしか読まないのに、古い札だけが画面に残って食い違う。
 function mix(v, kind){ const i = pool.findIndex(p => p.mix === kind); if (i >= 0) pool.splice(i,1); pool.unshift({v, mix:kind}); draw(); }
 // 1〜4ずらした数が、表の別の数とちょうど重なることがある。重なると はば 0 でも外れて「狭すぎる」が出ないので、どの数とも重ならないまで引き直す。
 a.onclick = () => { let v, t = 0;
-  do { const k = known[R(known.length)]; v = k + (R(2)?1:-1)*(1+R(4)); } while (++t < 200 && known.includes(v));
+  do { const k = known[R(known.length)]; v = k + (R(2)?1:-1)*(1+R(4)); } while (++t < 300 && known.includes(v));
   mix(v, "1〜4ずらした"); };
 // 200回の上限に届くことは、表がどう並んでも事実上ない。いちばん大きい数から上へ、いちばん小さい数から下へ離した数は、ほかのどの数とも15以上離れるので、1回で条件を満たす割合は少なくとも 20/160＝8分の1。200回すべて外れる割合は (7/8)^200、約 2.5×10^-12（12/21 00:2x に計算して確かめた）。
 b.onclick = () => { let v, t = 0;
-  do { const k = known[R(known.length)]; v = k + (R(2)?1:-1)*(15+R(10)); } while (++t < 200 && known.some(k => Math.abs(k-v) < 15));
+  do { const k = known[R(known.length)]; v = k + (R(2)?1:-1)*(15+R(20)); } while (++t < 200 && known.some(k => Math.abs(k-v) < 15));
   mix(v, "15以上離した"); };
 w.oninput = draw; draw();
 </script>
